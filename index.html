@@ -46,6 +46,7 @@
          display: flex; align-items: center; justify-content: center; border: 2px solid #fcfcfb; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
   .pin.stay { border-radius: 4px; width: 26px; height: 26px; font-size: 14px; }
   tr.note td { font-size: 11.5px; color: var(--text-secondary); text-align: left; white-space: normal; padding-top: 6px; }
+  .day img { width: 100%; height: 120px; object-fit: cover; border-radius: 4px; margin: 4px 0 2px; display: block; }
   .leaflet-tooltip.seg { font-size: 12px; }
   .leaflet-popup-content { font-size: 13px; line-height: 1.45; }
   .leaflet-popup-content b { font-size: 14px; }
@@ -89,7 +90,7 @@
     <div><span class="swatch bus"></span> Bus or walk (dashed line)</div>
     <div><span class="swatch opt"></span> Alternative (dotted line)</div>
     <div><span class="pin stay" style="background:#52514e;width:18px;height:18px;font-size:10px">★</span> Overnight stay</div>
-    <div style="margin-top:8px">Click a day to focus on it. Hover a line for its fare, or click a pin for details.</div>
+    <div style="margin-top:8px">All photos were taken in winter (Dec–Feb) and come from Wikimedia Commons; click a pin to see the credit. Click a day to focus on it. Hover a line for its fare, or click a pin for details.</div>
   </div>
 </aside>
 <div id="map"></div>
@@ -174,6 +175,56 @@ const PINS = [
   ['jozankei',8,false,'<b>Jōzankei Onsen (backup)</b><br>Mountain onsen town an hour from Sapporo. Day-trip baths ~¥1,000–2,000 pp.'],
 ];
 
+const PHOTOS = {
+ "otaru": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/OTARU_CANAL_-_panoramio.jpg/500px-OTARU_CANAL_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "tsushima · CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:OTARU_CANAL_-_panoramio.jpg"
+ },
+ "asahikawa": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Menya_Hizo_Ramen.jpg/500px-Menya_Hizo_Ramen.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Famicon · CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Menya_Hizo_Ramen.jpg"
+ },
+ "shirogane": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Shirogane_Onsen_-_panoramio_%287%29.jpg/500px-Shirogane_Onsen_-_panoramio_%287%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Kenneth Lee Sutherla… · CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Shirogane_Onsen_-_panoramio_(7).jpg"
+ },
+ "jozankei": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Jozankei_Onsen%2C_Sapporo%2C_Hokkaido_Prefecture%3B_January_2018_%2804%29.jpg/500px-Jozankei_Onsen%2C_Sapporo%2C_Hokkaido_Prefecture%3B_January_2018_%2804%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "MIKI Yoshihito. (#mikiyoshihito) · CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Jozankei_Onsen,_Sapporo,_Hokkaido_Prefecture;_January_2018_(04).jpg"
+ },
+ "sapporo": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Sapporo_20121211171708_%288677403925%29.jpg/500px-Sapporo_20121211171708_%288677403925%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "inunami · CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sapporo_20121211171708_(8677403925).jpg"
+ },
+ "sounkyo": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Souunkyouhyoubakumatsuri.jpg/500px-Souunkyouhyoubakumatsuri.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Outside147 · CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Souunkyouhyoubakumatsuri.jpg"
+ },
+ "noboribetsu": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Noboribetsu-jigokudani.JPG/500px-Noboribetsu-jigokudani.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Prosperosity · CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Noboribetsu-jigokudani.JPG"
+ },
+ "moiwa": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Moiwa_ski_family.JPG/500px-Moiwa_ski_family.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Ab11 · CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Moiwa_ski_family.JPG"
+ },
+ "shikotsu": {
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/%E5%8D%83%E6%AD%B3%E3%83%BB%E6%94%AF%E7%AC%8F%E6%B9%96%E6%B0%B7%E6%BF%A4%E3%81%BE%E3%81%A4%E3%82%8A2015%EF%BC%88Lake_Shikotsu_Ice_Festival_2015%EF%BC%89_-_panoramio_%281%29.jpg/500px-%E5%8D%83%E6%AD%B3%E3%83%BB%E6%94%AF%E7%AC%8F%E6%B9%96%E6%B0%B7%E6%BF%A4%E3%81%BE%E3%81%A4%E3%82%8A2015%EF%BC%88Lake_Shikotsu_Ice_Festival_2015%EF%BC%89_-_panoramio_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "t-konno · CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%E5%8D%83%E6%AD%B3%E3%83%BB%E6%94%AF%E7%AC%8F%E6%B9%96%E6%B0%B7%E6%BF%A4%E3%81%BE%E3%81%A4%E3%82%8A2015%EF%BC%88Lake_Shikotsu_Ice_Festival_2015%EF%BC%89_-_panoramio_(1).jpg"
+ }
+};
+const DAY_PHOTO = {"1": "sapporo", "2": "otaru", "3": "sounkyo", "4": "shirogane", "5": "noboribetsu", "7": "moiwa", "8": "shikotsu"};
+const photoHtml = k => PHOTOS[k] ? `<img src="${PHOTOS[k].src}" alt="" style="width:100%;border-radius:4px;display:block;margin:2px 0 4px"><div style="font-size:10.5px;color:#52514e;margin-bottom:6px">Winter photo: <a href="${PHOTOS[k].page}" target="_blank" rel="noopener">${PHOTOS[k].credit}</a> (Wikimedia Commons)</div>` : '';
+
 const map = L.map('map', { zoomSnap: 0.25 });
 const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
   maxZoom: 18, attribution: 'Tiles &copy; Esri'
@@ -209,7 +260,7 @@ PINS.forEach(([k,days,stay,html]) => {
     html: `<div class="pin ${stay?'stay':''}" style="background:${C(days[0])}">${stay?'★':days[0]}</div>`,
     iconSize: stay ? [26,26] : [22,22], iconAnchor: stay ? [13,13] : [11,11]
   });
-  const m = L.marker(P[k], { icon }).addTo(map).bindPopup(html);
+  const m = L.marker(P[k], { icon }).addTo(map).bindPopup(photoHtml(k) + html, { maxWidth: 300, minWidth: 260 });
   m.bindTooltip(P[k][2], { direction: 'top', offset: [0,-12] });
   days.forEach(d => layers[d].push(m));
 });
@@ -232,7 +283,7 @@ const daysEl = document.getElementById('days');
 DAYS.forEach(([d,t,desc,stay,warn]) => {
   const el = document.createElement('div');
   el.className = 'day'; el.style.borderColor = C(d);
-  el.innerHTML = `<h2>Day ${d} · ${t}</h2><p>${desc}</p><p class="stay">★ ${stay}</p>${warn?`<p class="warn">⚠ ${warn}</p>`:''}`;
+  el.innerHTML = `<h2>Day ${d} · ${t}</h2>${DAY_PHOTO[d] ? `<img src="${PHOTOS[DAY_PHOTO[d]].src}" alt="" title="Winter photo: ${PHOTOS[DAY_PHOTO[d]].credit}">` : ''}<p>${desc}</p><p class="stay">★ ${stay}</p>${warn?`<p class="warn">⚠ ${warn}</p>`:''}`;
   el.onclick = () => focusDay(d);
   daysEl.appendChild(el);
 });
