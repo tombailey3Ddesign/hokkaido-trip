@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hokkaido Winter Trip (25 Jan – 2 Feb 2027)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  .viz-root {
+    --surface-1: #fcfcfb;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --border: #e4e3df;
+    --day-1: #2a78d6; --day-2: #eb6834; --day-3: #1baf7a;
+    --day-4: #eda100; --day-5: #e87ba4; --day-6: #008300;
+    --day-7: #6250d6; --day-8: #e34948; --day-9: #52514e;
+    --warn: #b3261e;
+  }
+  html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .viz-root { display: flex; height: 100vh; background: var(--surface-1); color: var(--text-primary); }
+  #map { flex: 1; }
+  aside { width: 370px; overflow-y: auto; border-right: 1px solid var(--border); padding: 16px 18px; box-sizing: border-box; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h3 { font-size: 13px; margin: 14px 0 6px; }
+  .sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 12px; line-height: 1.4; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .filters button { font: inherit; font-size: 12px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: #fff; cursor: pointer; color: var(--text-primary); }
+  .filters button.active { background: var(--text-primary); color: #fff; border-color: var(--text-primary); }
+  .day { border-left: 4px solid; padding: 6px 0 6px 10px; margin-bottom: 12px; cursor: pointer; border-radius: 2px; }
+  .day:hover { background: #f3f2ee; }
+  .day h2 { font-size: 14px; margin: 0 0 2px; }
+  .day p { font-size: 12.5px; margin: 2px 0; color: var(--text-secondary); line-height: 1.4; }
+  .day .stay { color: var(--text-primary); font-weight: 600; }
+  .day .warn { color: var(--warn); }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  td { padding: 3px 0; border-bottom: 1px solid var(--border); color: var(--text-secondary); }
+  td:last-child { text-align: right; color: var(--text-primary); white-space: nowrap; }
+  tr.total td { font-weight: 700; color: var(--text-primary); border-bottom: none; }
+  .legend { font-size: 12px; color: var(--text-secondary); border-top: 1px solid var(--border); padding-top: 10px; margin-top: 12px; }
+  .legend div { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+  .swatch { width: 28px; height: 0; border-top: 3px solid var(--text-secondary); }
+  .swatch.bus { border-top-style: dashed; }
+  .swatch.opt { border-top-style: dotted; border-top-color: #9a9994; }
+  .pin { width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700;
+         display: flex; align-items: center; justify-content: center; border: 2px solid #fcfcfb; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+  .pin.stay { border-radius: 4px; width: 26px; height: 26px; font-size: 14px; }
+  tr.note td { font-size: 11.5px; color: var(--text-secondary); text-align: left; white-space: normal; padding-top: 6px; }
+  .leaflet-tooltip.seg { font-size: 12px; }
+  .leaflet-popup-content { font-size: 13px; line-height: 1.45; }
+  .leaflet-popup-content b { font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<aside>
+  <h1>Hokkaido Winter Trip</h1>
+  <p class="sub">Mon 25 Jan – Tue 2 Feb 2027 · 2 people · 8 nights · Fly into and out of New Chitose (Sapporo); flights not booked yet. JR tickets bought as you go. The lines show the order of stops and don't follow the actual tracks.</p>
+  <div class="filters" id="filters"></div>
+  <div id="days"></div>
+
+  <h3>Budget for 2 people (approx., ~¥207 = £1)</h3>
+  <table>
+    <tr><td>Sapporo hotel × 5 nights (~¥9–13k a night)</td><td>¥45–65k</td></tr>
+    <tr><td>Sounkyo Onsen ryokan (dinner + breakfast)</td><td>¥22–36k</td></tr>
+    <tr><td>Asahikawa × 1 night</td><td>¥8–11k</td></tr>
+    <tr><td>Noboribetsu Onsen ryokan (dinner + breakfast)</td><td>¥30–42k</td></tr>
+    <tr><td>Hokkaido lodging tax (new in 2026, check)</td><td>~¥3–6k</td></tr>
+    <tr><td>JR tickets (~¥24k pp)</td><td>¥48k</td></tr>
+    <tr><td>Buses (Sounkyo, Blue Pond, Noboribetsu, Shikotsu) + Sapporo subway</td><td>¥22–27k</td></tr>
+    <tr><td>Zoo, Upopoy, Moiwa ropeway, festivals, baths</td><td>¥14–20k</td></tr>
+    <tr><td>Meals (2 ryokan dinners, free hotel breakfasts)</td><td>¥60–80k</td></tr>
+    <tr class="total"><td>Total</td><td>£1,220–1,620</td></tr>
+    <tr><td>Per person</td><td>£610–810</td></tr>
+    <tr><td>Per person, mid-range picks</td><td>≈ £710</td></tr>
+    <tr class="note"><td colspan="2">Limit is £800 pp, not counting international flights. The JR Hokkaido Rail Pass (5 days, ~¥20k, check current price) only roughly breaks even on this route, so normal tickets are used.</td></tr>
+  </table>
+
+  <h3>Winter tips</h3>
+  <table>
+    <tr class="note"><td colspan="2">Much colder than Tohoku: −10 to −20 °C around Asahikawa and Sounkyo. Bring ice cleats, thermals and hand warmers.</td></tr>
+    <tr class="note"><td colspan="2">Snow can delay trains and buses, so don't plan tight connections.</td></tr>
+    <tr class="note"><td colspan="2">The Asahikawa–Sounkyo bus runs only a few times a day. Check times before Day 3.</td></tr>
+    <tr class="note"><td colspan="2">The Sapporo Snow Festival and the Otaru snow-light event both start after you leave.</td></tr>
+  </table>
+
+  <div class="legend">
+    <div><span class="swatch"></span> Train or ropeway (solid line)</div>
+    <div><span class="swatch bus"></span> Bus or walk (dashed line)</div>
+    <div><span class="swatch opt"></span> Alternative (dotted line)</div>
+    <div><span class="pin stay" style="background:#52514e;width:18px;height:18px;font-size:10px">★</span> Overnight stay</div>
+    <div style="margin-top:8px">Click a day to focus on it. Hover a line for its fare, or click a pin for details.</div>
+  </div>
+</aside>
+<div id="map"></div>
+</div>
+
+<script>
+const css = getComputedStyle(document.querySelector('.viz-root'));
+const C = d => css.getPropertyValue('--day-' + d).trim();
+
+const P = {
+  cts:        [42.7752, 141.6923, "New Chitose Airport"],
+  sapporo:    [43.0687, 141.3508, "Sapporo Station (hotel)"],
+  otaru:      [43.1990, 141.0010, "Otaru Canal"],
+  moiwa:      [43.0225, 141.3220, "Mt Moiwa Ropeway"],
+  asahikawa:  [43.7631, 142.3580, "Asahikawa Station"],
+  zoo:        [43.7686, 142.4800, "Asahiyama Zoo"],
+  sounkyo:    [43.7230, 142.9530, "Sounkyo Onsen"],
+  biei:       [43.5883, 142.4670, "Biei Station"],
+  bluepond:   [43.4934, 142.6143, "Shirogane Blue Pond"],
+  shirogane:  [43.4808, 142.6380, "Shirogane Onsen – Shirahige Falls"],
+  noboriStn:  [42.4523, 141.1806, "Noboribetsu Station"],
+  noboribetsu:[42.4960, 141.1470, "Noboribetsu Onsen – Jigokudani"],
+  upopoy:     [42.5555, 141.3545, "Upopoy (Shiraoi)"],
+  chitose:    [42.8280, 141.6510, "Chitose Station"],
+  shikotsu:   [42.7740, 141.4050, "Lake Shikotsu"],
+  jozankei:   [42.9680, 141.1660, "Jōzankei Onsen"],
+};
+
+// [from, to, day, mode, label]  mode: rail | bus | opt
+const SEG = [
+  ['cts','sapporo',1,'rail','JR Rapid Airport · 37 min · ~¥1,150 pp'],
+
+  ['sapporo','otaru',2,'rail','JR Hakodate Line · 35–45 min · ~¥750 pp (sit on the right for sea views)'],
+  ['otaru','sapporo',2,'rail','JR back to Sapporo · ~¥750 pp'],
+
+  ['sapporo','asahikawa',3,'rail','Limited express Lilac / Kamui · 1h25 · ~¥5,200 pp reserved'],
+  ['asahikawa','zoo',3,'bus','Asahikawa Denki bus · ~40 min · ~¥450 pp'],
+  ['zoo','asahikawa',3,'bus','Bus back to the station · ~¥450 pp'],
+  ['asahikawa','sounkyo',3,'bus','Dohoku bus · ~1h50 · ~¥2,100 pp · only a few a day'],
+
+  ['sounkyo','asahikawa',4,'bus','Morning Dohoku bus back · ~1h50 · ~¥2,100 pp'],
+  ['asahikawa','biei',4,'rail','JR Furano Line · 35 min · ~¥640 pp'],
+  ['biei','bluepond',4,'bus','Dohoku bus towards Shirogane Onsen · ~20 min · ~¥300 pp'],
+  ['bluepond','shirogane',4,'bus','Bus on to Shirahige Falls (or ~40 min walk on snowy road)'],
+  ['shirogane','biei',4,'bus','Bus back to Biei after the light-up · ~¥300 pp'],
+  ['biei','asahikawa',4,'rail','JR back to Asahikawa · ~¥640 pp'],
+
+  ['asahikawa','sapporo',5,'rail','Limited express Lilac / Kamui · 1h25 · ~¥5,200 pp'],
+  ['sapporo','noboriStn',5,'rail','Limited express Hokuto / Suzuran · ~1h10 · ~¥4,700 pp'],
+  ['noboriStn','noboribetsu',5,'bus','Donan bus to the onsen town · ~15 min · ~¥350 pp'],
+
+  ['noboribetsu','noboriStn',6,'bus','Bus back to the station · ~¥350 pp'],
+  ['noboriStn','upopoy',6,'rail','JR to Shiraoi · ~15 min · ~¥440 pp'],
+  ['upopoy','sapporo',6,'rail','Limited express Suzuran to Sapporo · ~1h · ~¥3,500 pp'],
+
+  ['sapporo','moiwa',7,'bus','Streetcar to Ropeway-iriguchi + free shuttle · ~30 min · ¥200 pp'],
+  ['moiwa','sapporo',7,'bus','Streetcar back to Susukino · ¥200 pp'],
+
+  ['sapporo','chitose',8,'rail','JR to Chitose · ~30 min · ~¥1,000 pp'],
+  ['chitose','shikotsu',8,'bus','Hokkaido Chuo bus · ~45 min · ~¥1,050 pp'],
+  ['shikotsu','chitose',8,'bus','Bus back · ~¥1,050 pp'],
+  ['chitose','sapporo',8,'rail','JR back to Sapporo · ~¥1,000 pp'],
+  ['sapporo','jozankei',8,'opt','If the ice festival isn\'t open: Jōtetsu bus to Jōzankei Onsen · ~1h15 · ~¥800 pp'],
+
+  ['sapporo','cts',9,'rail','JR Rapid Airport · 37 min · ~¥1,150 pp'],
+];
+
+// [point, day or [days], isStay, popup]
+const PINS = [
+  ['cts',[1,9],false,'<b>New Chitose Airport</b><br>Fly in on Day 1 and out on Day 9. Not booked yet. The domestic terminal has a ramen street ("Hokkaido Ramen Dojo") if you have time.'],
+  ['sapporo',[1,2,6,7,8],true,'<b>Sapporo hotel – Nights 1, 2, 6, 7 & 8</b><br>e.g. Toyoko Inn near Sapporo Station (free breakfast) · ~¥9–13k a night for 2<br>Book the same hotel both times and ask them to hold your big bags for Days 3–6. Then you only carry small bags to the ryokans.<br>Eat: miso ramen (Ramen Yokochō), soup curry, Genghis Khan lamb (Daruma), Nijō market seafood.'],
+  ['otaru',2,false,'<b>Otaru</b><br>Snowy canal and old warehouses, Kitaichi glass, the Music Box Museum (free to browse)<br>Sushi lunch on Sushi-ya Dōri, ~¥3–4k pp · LeTAO cheesecake'],
+  ['zoo',3,false,'<b>Asahiyama Zoo</b><br>¥1,000 pp · winter hours ~10:30–15:30<br><b>Penguin walk</b> at 11:00 (plus ~14:30 later in the season). Polar bears, seals, snow leopards.'],
+  ['sounkyo',3,true,'<b>Sounkyo Onsen ryokan – Night 3</b><br>e.g. Sounkyo Kanko Hotel, Choyotei or Taisetsu · ~¥22–36k for 2 with dinner and breakfast<br><b>Ice Fall Festival</b> (Hyōbaku Matsuri): ice structures lit up at night, from about late Jan. Check dates.<br>Gorge setting in deep snow · very cold at night.'],
+  ['asahikawa',4,true,'<b>Asahikawa – Night 4</b><br>Business hotel by the station · ~¥8–11k for 2<br>Dinner: Asahikawa shōyu ramen (Santouka is from here), or Ramen Village.'],
+  ['bluepond',4,false,'<b>Shirogane Blue Pond</b><br>Frozen, snow-covered pond with a winter light-up after dusk (check times). Free.<br>Go at sunset for daylight and the lights.'],
+  ['shirogane',4,false,'<b>Shirahige Falls</b><br>Blue water falling into the gorge below the bridge. Free.<br>Day-trip onsen in Shirogane ~¥700–1,000 pp if you want to warm up.'],
+  ['noboribetsu',5,true,'<b>Noboribetsu Onsen ryokan – Night 5</b><br>e.g. Noboribetsu Grand Hotel or Mahoroba · ~¥30–42k for 2 with dinner and breakfast. Dai-ichi Takimotokan is the splurge and would push you over budget.<br><b>Jigokudani (Hell Valley)</b> steaming walk, Oyunuma lake and the natural river footbath. Free.'],
+  ['upopoy',6,false,'<b>Upopoy – National Ainu Museum</b><br>¥1,200 pp · lakeside museum, dance performances and craft displays<br>2–3 hours is enough. Coin lockers at Shiraoi Station.'],
+  ['moiwa',7,false,'<b>Mt Moiwa Ropeway</b><br>~¥2,100 pp return · one of Japan\'s best night views over Sapporo<br>Go just before sunset (~16:45) and stay for the lights.'],
+  ['shikotsu',8,false,'<b>Lake Shikotsu Ice Festival</b><br>Ice sculptures and caves made from lake water, lit up in the evening · ~¥1,000 pp<br>Usually opens late Jan / early Feb. <b>Check dates</b>. If it isn\'t open, go to Jōzankei instead.'],
+  ['jozankei',8,false,'<b>Jōzankei Onsen (backup)</b><br>Mountain onsen town an hour from Sapporo. Day-trip baths ~¥1,000–2,000 pp.'],
+];
+
+const map = L.map('map', { zoomSnap: 0.25 });
+const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 18, attribution: 'Tiles &copy; Esri'
+}).addTo(map);
+const gsi = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', {
+  maxZoom: 18, attribution: '&copy; GSI Japan'
+});
+L.control.layers({ 'English map (Esri)': esri, 'Japanese map (GSI)': gsi }, null, { position: 'topright' }).addTo(map);
+
+const DAY_NUMS = [1,2,3,4,5,6,7,8,9];
+const layers = Object.fromEntries(DAY_NUMS.map(d => [d, []]));
+
+SEG.forEach(([a,b,d,mode,label]) => {
+  const A = P[a], B = P[b];
+  const dx = B[1]-A[1], dy = B[0]-A[0], len = Math.hypot(dx,dy) || 1;
+  const off = (d - 5) * (len > 0.3 ? 0.003 : 0.0006);
+  const ox = -dy/len*off, oy = dx/len*off;
+  const line = L.polyline([[A[0]+oy, A[1]+ox],[B[0]+oy, B[1]+ox]], {
+    color: mode === 'opt' ? '#9a9994' : C(d),
+    weight: mode === 'opt' ? 2.5 : 3,
+    dashArray: mode === 'bus' ? '6 6' : mode === 'opt' ? '2 6' : null,
+    opacity: 0.95
+  }).addTo(map);
+  const hit = L.polyline(line.getLatLngs(), { weight: 16, opacity: 0 }).addTo(map);
+  hit.bindTooltip(`<b>Day ${d}</b> · ${P[a][2]} → ${P[b][2]}<br>${label}`, { sticky: true, className: 'seg' });
+  layers[d].push(line, hit);
+});
+
+PINS.forEach(([k,days,stay,html]) => {
+  days = [].concat(days);
+  const icon = L.divIcon({
+    className: '',
+    html: `<div class="pin ${stay?'stay':''}" style="background:${C(days[0])}">${stay?'★':days[0]}</div>`,
+    iconSize: stay ? [26,26] : [22,22], iconAnchor: stay ? [13,13] : [11,11]
+  });
+  const m = L.marker(P[k], { icon }).addTo(map).bindPopup(html);
+  m.bindTooltip(P[k][2], { direction: 'top', offset: [0,-12] });
+  days.forEach(d => layers[d].push(m));
+});
+
+const allBounds = L.latLngBounds(Object.values(P).map(p => [p[0], p[1]]));
+map.fitBounds(allBounds, { padding: [30,30] });
+
+const DAYS = [
+  [1,'Mon 25 · Land in Sapporo','Land at New Chitose, then the rapid train to Sapporo (37 min). Easy evening: miso ramen and buy ice cleats and hand warmers.','Sapporo (business hotel, free breakfast)'],
+  [2,'Tue 26 · Otaru','Train along the coast to Otaru. Snowy canal, old warehouses, glassworks and the music box museum, with a sushi lunch. Back to Sapporo for dinner.','Sapporo'],
+  [3,'Wed 27 · Asahiyama Zoo → Sounkyo','Early limited express to Asahikawa. Penguin walk at Asahiyama Zoo (11:00), then the afternoon bus up the gorge to Sounkyo. Ice Fall Festival lit up after dinner (check dates).','Sounkyo Onsen ryokan (dinner + breakfast)'],
+  [4,'Thu 28 · Biei Blue Pond','Morning bus down to Asahikawa, train to Biei, then the bus to Shirahige Falls and the Blue Pond light-up at dusk. Asahikawa ramen for dinner.','Asahikawa (business hotel)'],
+  [5,'Fri 29 · Noboribetsu','Trains south via Sapporo (~3h). Afternoon walk through steaming Jigokudani to the Oyunuma footbath, then a long soak.','Noboribetsu Onsen ryokan (dinner + breakfast)'],
+  [6,'Sat 30 · Upopoy → Sapporo','Morning soak, then the Ainu museum at Shiraoi on the way back. Collect your bags. Genghis Khan lamb dinner in Susukino.','Sapporo (same hotel)'],
+  [7,'Sun 31 · Sapporo','Nijō market breakfast, Ōdōri Park, the clock tower and soup curry. Mt Moiwa ropeway at sunset for the night view.','Sapporo'],
+  [8,'Mon 1 Feb · Lake Shikotsu','Train and bus to the Lake Shikotsu Ice Festival, best after dark when it lights up. If it hasn\'t opened, go to Jōzankei Onsen instead.','Sapporo'],
+  [9,'Tue 2 Feb · Depart Sapporo','Rapid train to New Chitose (37 min). Any flight time works.','—'],
+];
+const daysEl = document.getElementById('days');
+DAYS.forEach(([d,t,desc,stay,warn]) => {
+  const el = document.createElement('div');
+  el.className = 'day'; el.style.borderColor = C(d);
+  el.innerHTML = `<h2>Day ${d} · ${t}</h2><p>${desc}</p><p class="stay">★ ${stay}</p>${warn?`<p class="warn">⚠ ${warn}</p>`:''}`;
+  el.onclick = () => focusDay(d);
+  daysEl.appendChild(el);
+});
+
+const filtersEl = document.getElementById('filters');
+const btns = {};
+['All',...DAY_NUMS].forEach(d => {
+  const b = document.createElement('button');
+  b.textContent = d === 'All' ? 'All days' : 'Day ' + d;
+  b.onclick = () => d === 'All' ? showAll() : focusDay(d);
+  filtersEl.appendChild(b); btns[d] = b;
+});
+function setActive(k){ Object.entries(btns).forEach(([key,b]) => b.classList.toggle('active', String(key) === String(k))); }
+
+function focusDay(d){
+  const keep = new Set(layers[d]);
+  Object.values(layers).flat().forEach(l => { if (!keep.has(l)) map.removeLayer(l); });
+  keep.forEach(l => { if (!map.hasLayer(l)) l.addTo(map); });
+  const pts = layers[d].flatMap(l => l.getLatLng ? [l.getLatLng()] : l.getLatLngs());
+  map.fitBounds(L.latLngBounds(pts), { padding: [60,60], maxZoom: 13 });
+  setActive(d);
+}
+function showAll(){
+  Object.values(layers).flat().forEach(l => { if (!map.hasLayer(l)) l.addTo(map); });
+  map.fitBounds(allBounds, { padding: [30,30] });
+  setActive('All');
+}
+setActive('All');
+</script>
+</body>
+</html>
